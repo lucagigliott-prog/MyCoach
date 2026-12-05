@@ -15,6 +15,16 @@ follow [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Sport session logging: a `## Sport` section in a log file (alias
+  `## Спорт`, `## Sports`) for BJJ and other sports, one line per session
+  with the cardio grammar plus an optional `drilling`, `mixed` or `sparring`
+  after the effort. `report` prints a weekly `Sport:` block (sessions,
+  minutes, hard, sparring, unrated, load = RPE × minutes) and a
+  `Sport on lifting days:` block with the gap to lifting; `export sport`
+  writes one row per session; `validate` and `recent` know sport-only days.
+  A sport session is hard from RPE 7 or Z3 only, never from its length.
+  `export` now names `sets, sessions, cardio or sport` when asked for an
+  unknown table. The log, plan, review skills and the analyst were updated.
 - Multi-sport intake: `/mycoach:init` now asks which other activities are
   part of the week (BJJ, running, cycling, swimming, a team sport), which
   one gives way last, a typical week of each, the sessions that cannot

@@ -74,7 +74,7 @@ const USAGE = {
   brief: ['', 'Last session, today and open plans for every athlete', ['--dir path']],
   recent: ['', 'The newest log files, newest first', ['--athlete id', '--dir path', '--n N (default 5)']],
   exercises: ['<name...>', 'History, records and e1RM per exercise', ['--athlete id', '--dir path', '--n N (default 3)', '--stdin (JSON: names)']],
-  report: ['', 'Records, trends, volume, misses, cardio, fatigue', ['--athlete id', '--dir path', '--since 4w|2m|YYYY-MM-DD']],
+  report: ['', 'Records, trends, volume, misses, cardio, sport, fatigue', ['--athlete id', '--dir path', '--since 4w|2m|YYYY-MM-DD']],
   bodyweight: ['', 'Bodyweight trend against the phase target', ['--athlete id', '--dir path', '--since 4w|2m|YYYY-MM-DD']],
   catalog: ['', 'The exercise database, filtered for a program', ['--equipment a,b,c', '--main', '--lang en|ru']],
   phase: ['', 'The current nutrition phase', ['--athlete id', '--dir path', '--at YYYY-MM-DD']],
@@ -84,7 +84,7 @@ const USAGE = {
   'exercise alias': ['<name>', 'Teach an existing exercise another name', ['--aliases a,b', '--stdin (JSON: name, aliases)', '--dir path']],
   load: ['<target>', 'The nearest load the gym can build, with plates per side', ['--dumbbell', '--athlete id', '--dir path']],
   warmup: ['<working weight>', 'A warm-up ramp to a working weight, each step buildable', ['--athlete id', '--dir path']],
-  export: ['<sets|sessions|cardio>', 'Your data as CSV for a spreadsheet (or --json)', ['--athlete id', '--dir path', '--since 4w|2m|YYYY-MM-DD (default: everything)']],
+  export: ['<sets|sessions|cardio|sport>', 'Your data as CSV for a spreadsheet (or --json)', ['--athlete id', '--dir path', '--since 4w|2m|YYYY-MM-DD (default: everything)']],
 };
 
 function commandHelp(name) {

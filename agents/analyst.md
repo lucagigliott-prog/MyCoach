@@ -62,6 +62,18 @@ the gap between the two start times in hours, or says the times were not
 logged. `hard` is already decided in code (Z3 and up, RPE 7 and up, or 90
 minutes and more); don't re-grade it from the modality or the note.
 
+Two more blocks appear only when the athlete logs sport sessions (BJJ, a
+team sport). `Sport:` sums each week — sessions, minutes, how many were
+hard, how many were live sparring, how many carried no rating, and the
+week's load (session RPE × minutes, left out of sessions with no RPE).
+`Sport on lifting days:` is the same-day gap, as for cardio. Here `hard` is
+RPE 7 and up or Z3 and up only: a long class is not hard by length. Treat
+a hard or sparring session shortly before lifting, with lower-body lifts
+down and upper body holding, as you treat hard cardio — scheduling, not a
+deload — and say that this is `[expert default, unverified]`: the sources
+behind the cardio rule are about endurance work, none covers grappling.
+Never turn the load into a ratio or a threshold; none is computed here.
+
 **Judge progress against a 6–8-week anchor, not a training-age label.**
 Compare the trend over the last 6–8 weeks to where the athlete was before
 that window, rather than reasoning from "novice/intermediate/advanced."

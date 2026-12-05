@@ -33,7 +33,7 @@ export function formatBrief(result) {
 
 export function formatRecent(result) {
   const lines = result.rows.length
-    ? result.rows.map((r) => `${r.date}  ${r.session ?? '-'}  ${r.status}${r.cardioOnly ? '  cardio only' : ''}`)
+    ? result.rows.map((r) => `${r.date}  ${r.session ?? '-'}  ${r.status}${r.cardioOnly ? '  cardio only' : ''}${r.sportOnly ? '  sport only' : ''}`)
     : ['no sessions logged'];
 
   if (result.warnings?.length) {
@@ -48,7 +48,7 @@ export function formatValidate(result) {
   const lines = [];
   for (const f of result.files) {
     if (f.ok) {
-      lines.push(`OK ${f.path} — ${f.exercises} exercises, ${f.sets} sets${f.cardio ? `, ${f.cardio} cardio` : ''}`);
+      lines.push(`OK ${f.path} — ${f.exercises} exercises, ${f.sets} sets${f.cardio ? `, ${f.cardio} cardio` : ''}${f.sport ? `, ${f.sport} sport` : ''}`);
     } else {
       lines.push(`FAIL ${f.path}`);
       for (const e of f.errors) lines.push(`  ERROR ${e}`);
@@ -240,6 +240,29 @@ function cardioLines(cardio) {
   return lines;
 }
 
+function sportLines(sport) {
+  if (!sport?.weeks.length) return [];
+  const lines = ['', 'Sport:'];
+  for (const c of sport.weeks) {
+    const unrated = c.unrated ? `, ${c.unrated} unrated` : '';
+    const sparring = c.sparring ? `, ${c.sparring} sparring` : '';
+    const load = c.load ? `, load ${c.load}` : '';
+    lines.push(`  ${c.week}: ${c.sessions} session${c.sessions === 1 ? '' : 's'}, ${c.minutes} min, ${c.hard} hard${sparring}${unrated}${load}`);
+  }
+  if (sport.sameDay.length) {
+    lines.push('', 'Sport on lifting days:');
+    for (const s of sport.sameDay) {
+      const tag = s.intensity ? ` (${s.intensity})` : '';
+      const kind = s.type ? ` ${s.type}` : '';
+      const gap = s.gapHours === null
+        ? 'times not logged'
+        : `${Number(s.gapHours.toFixed(1))} h ${s.order} lifting`;
+      lines.push(`  ${s.date}: ${s.activity}${kind} ${s.minutes} min${tag}, ${gap}`);
+    }
+  }
+  return lines;
+}
+
 export function formatReport(result) {
   const w = (v) => weight(v, result.units);
   const lines = [`${result.athlete}, since ${result.since}`];
@@ -290,7 +313,7 @@ export function formatReport(result) {
   // Cardio without lifting is still worth its block: it is what the
   // period held.
   if (result.sessions === 0) {
-    const cardio = cardioLines(result.cardio);
+    const cardio = [...cardioLines(result.cardio), ...sportLines(result.sport)];
     lines.push('', cardio.length ? 'No lifting sessions in this period.' : 'No closed sessions in this period.', ...cardio);
     // Skipped sessions are exactly what a period without lifting is about.
     if (result.fatigueSignals?.length) {
@@ -354,6 +377,7 @@ export function formatReport(result) {
   }
 
   lines.push(...cardioLines(result.cardio));
+  lines.push(...sportLines(result.sport));
 
   if (result.fatigueSignals.length) {
     lines.push('', 'Fatigue signals:');

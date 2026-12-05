@@ -72,20 +72,23 @@ try to strip more structure out of the arguments than that.
    than asking up front; if no program or rotation exists to infer from,
    ask for the session name directly.
 
-**A dictation with cardio and no lifting** (a run on a rest day, a morning
-row before an evening session) follows its own rule instead of 1–3 above:
+**A dictation with cardio or sport and no lifting** (a run on a rest day, a
+morning row before an evening session, a BJJ class) follows its own rule
+instead of 1–3 above:
 it never goes into a planned lifting file from another date, and never
 closes one. The target is `athletes/<id>/log/<date>.md` for the day it
 happened — today, unless a date was given. If that file exists, planned or
-done, add the lines to its `## Кардио`/`## Cardio` section and leave its
+done, add the lines to its `## Кардио`/`## Cardio` section — or `## Спорт`/`## Sport`
+for a sport session — and leave its
 `status`, `session` and every other section exactly as they are: adding a
 section is not an overwrite, so the three-way question below does not
 apply, but say in the reply which file the cardio went into. If it doesn't
 exist, create it with `session: Кардио` (`Cardio` for an English-speaking
-athlete), `status: done`, and only `## Кардио`/`## Cardio` plus
-`## Заметки`/`## Notes` — no exercise section at all. `validate` accepts a
-done file with cardio and no exercises, and `stats` never counts such a
-day toward `days_per_week` or the rotation.
+athlete; `Спорт`/`Sport` for a sport session), `status: done`, and only
+`## Кардио`/`## Cardio` (or `## Спорт`/`## Sport`) plus `## Заметки`/`## Notes`
+— no exercise section at all. `validate` accepts a done file with cardio or
+sport and no exercises, and `stats` never counts such a day toward
+`days_per_week` or the rotation.
 
 **If the target file already has `status: done`** (the athlete is logging
 into a slot that's already recorded), don't silently overwrite it. Ask:
@@ -172,12 +175,30 @@ and each set is:
   one): modality, minutes, then RPE or a `Z<zone>` tag, optionally a
   distance and a start time, optionally a note after an em dash (the cardio
   example below shows the exact line).
+- A sport session — BJJ, judo, wrestling, a team or racquet sport — goes to
+  `## Спорт`/`## Sport`, one line per session, with the same grammar as
+  cardio plus one optional word after the effort: `drilling`, `mixed` or
+  `sparring` (the athlete's "rolling" is `sparring`). Running, rowing,
+  cycling and swimming laps stay cardio; if it is unclear which one a
+  session is, ask in one short question. Always get an effort for a sport
+  session: if none was dictated, ask once, in one line, "how hard did it
+  feel, 0–10?" — session RPE × minutes is the only load figure MyCoach
+  has `[sourced: Slimani 2017]`. If the athlete doesn't want to say, leave
+  it unrated; never estimate it, and never fill in the type either.
 - v1 has no format for time-based holds (planks, static holds) — put those
   in Notes, not a set line.
 - A day with cardio and no lifting at all gets no exercise section — see
   step 3 for which file it goes into.
 
 ### Worked examples
+
+**"BJJ tonight, an hour and a half, mostly rolling, felt like an 8 — left
+knee got tweaked in the last round."** — on a day with no lifting, into
+`## Sport` of a new `session: Sport` file:
+```
+## Sport
+- BJJ 90 min @8, sparring, 19:00 — left knee tweaked
+```
 
 **"Жим лёжа сделал 80 на 5 три раза, RPE 7 в первом, потом 7.5 и 8. Тяга
 штанги в наклоне — 70 на 8 дважды, потом 70 на 7, спина забилась на
@@ -324,14 +345,15 @@ weren't mentioned.
 Write frontmatter (`date`, `session`, `status: done`, plus whichever of
 `duration_min`, `time`, `feel`, `bodyweight` apply), the `## Факт`/
 `## Actual` section from step 5, the `## Кардио`/`## Cardio` section if
-any cardio was dictated, and `## Заметки`/`## Notes` from any general
-remarks. If the target file already had a `## План`/`## Plan` section
+any cardio was dictated, the `## Спорт`/`## Sport` section if any sport
+session was, and `## Заметки`/`## Notes` from any general remarks. If the target file already had a `## План`/`## Plan` section
 (step 3 found a planned file), leave it exactly as written — it's the
 record the reply compares against in step 9. An existing `## Кардио`/
-`## Cardio` section stays too — it is a record of cardio actually done —
-and if the file was a cardio-only day (`session: Кардио`/`Cardio`) that
-now gets lifting, set `session` to the rotation's session the way step 3
-infers it, so the day stops reading as cardio only.
+`## Cardio` or `## Sport` section stays too — it is a record of what was
+actually done — and if the file was a cardio-only or sport-only day
+(`session: Кардио`/`Cardio`, `Sport`) that now gets lifting, set `session` to
+the rotation's session the way step 3 infers it, so the day stops reading
+as cardio or sport only.
 
 Then run:
 ```
@@ -364,7 +386,7 @@ was missed rather than simply invisible.
 Open with the athlete's name, the session, and the date. Then:
 
 - **What was written** — the `## Факт`/`## Actual` lines exactly as they
-  now stand in the file (and the cardio lines, if any). On a phone this is
+  now stand in the file (and the cardio and sport lines, if any). On a phone this is
   the only way the athlete sees the log without opening it, and a
   misheard number is caught here or never.
 

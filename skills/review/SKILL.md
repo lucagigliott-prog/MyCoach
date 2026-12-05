@@ -99,7 +99,9 @@ in this run either. When the logs carry them, it also lists the period's
 failed sets with where each stopped (`Misses:`), weekly cardio totals
 (`Cardio:`), and every cardio entry on a lifting day with its gap to the
 session in hours (`Cardio on lifting days:`) — the analyst needs that last
-block to tell cardio interference from accumulated fatigue.
+block to tell cardio interference from accumulated fatigue. An athlete who
+logs sport sessions also gets `Sport:` and `Sport on lifting days:`, in the
+same shape; pass them on in the same way.
 
 Keep this output verbatim — it goes into the analyst's package in step 6
 and into the review file in step 10 unedited.

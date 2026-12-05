@@ -826,7 +826,7 @@ test('export cardio gives one row per cardio line with its intensity', () => {
 
 test('export names the tables it knows when given another', () => {
   assert.throws(() => exportRows(REPORT_DIR, reportConfig, 'danila', 'meals', null, '2026-03-03'),
-    (e) => e instanceof CoachError && /sets, sessions or cardio/.test(e.message));
+    (e) => e instanceof CoachError && /sets, sessions, cardio or sport/.test(e.message));
 });
 
 test('formatCsv quotes what RFC 4180 needs quoted and leaves the rest alone', () => {

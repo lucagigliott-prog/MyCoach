@@ -5,7 +5,7 @@ import { loadAthlete, loadDb, CoachError, currentPhase, phaseAt, phaseRange, set
 import { parseLogFile } from './parse-log.mjs';
 import { parseGymLoads, nearestBarbell, nearestDumbbell, warmupLadder } from './gym.mjs';
 import { resolveExercise, parseKnowledgeTable, addExerciseRow, addAliases, normalizeName } from './exercises.mjs';
-import { setE1rm, performanceE1rm, smoothedE1rm, bestLoad, bestAddedLoad, rpeTrustworthy, detectStall, trend, isoWeek, bodyweightTrend, rateVerdict, cardioIntensity, repRecords } from './calc.mjs';
+import { setE1rm, performanceE1rm, smoothedE1rm, bestLoad, bestAddedLoad, rpeTrustworthy, detectStall, trend, isoWeek, bodyweightTrend, rateVerdict, cardioIntensity, sportIntensity, sessionLoad, repRecords } from './calc.mjs';
 
 // A closed session with exercise lines in it. A done day with only cardio
 // is still a session, but not a lifting one.
@@ -69,6 +69,10 @@ export function recent(dir, config, id, n = 5) {
       session: d.session,
       status: d.status,
       cardioOnly: d.status === 'done' && d.actual.length === 0 && d.cardio.length > 0,
+      // Only present on a day that is sport and nothing else, so rows of
+      // an athlete without sport keep their shape.
+      ...(d.status === 'done' && d.actual.length === 0 && d.cardio.length === 0 && d.sport.length > 0
+        ? { sportOnly: true } : {}),
     }));
   return { athlete: a.name, rows, warnings: a.warnings };
 }
@@ -232,7 +236,7 @@ export function validate(paths, db = null) {
     try {
       text = readFileSync(path, 'utf8');
     } catch (e) {
-      files.push({ path, ok: false, errors: [`cannot read file: ${e.message}`], warnings: [], exercises: 0, sets: 0, cardio: 0 });
+      files.push({ path, ok: false, errors: [`cannot read file: ${e.message}`], warnings: [], exercises: 0, sets: 0, cardio: 0, sport: 0 });
       continue;
     }
 
@@ -259,6 +263,7 @@ export function validate(paths, db = null) {
       exercises: day.actual.length,
       sets,
       cardio: day.cardio.length,
+      sport: day.sport.length,
     });
   }
 
@@ -566,6 +571,46 @@ function cardioOver(days) {
   return { weeks, sameDay };
 }
 
+// Sport over the period, in the shape of cardioOver plus what sport adds:
+// how many sessions were live sparring (where grappling injuries happen
+// `[sourced: Hinz 2021]`) and the session load, the sum of RPE × minutes over
+// the rated sessions. Unrated sessions are counted, never given a load.
+function sportOver(days) {
+  const weekMap = new Map();
+  const sameDay = [];
+  for (const day of days) {
+    for (const s of day.sport) {
+      const intensity = sportIntensity(s);
+      const load = sessionLoad(s);
+      const week = isoWeek(day.date);
+      const w = weekMap.get(week) ?? { week, sessions: 0, minutes: 0, hard: 0, unrated: 0, sparring: 0, load: 0 };
+      w.sessions += 1;
+      w.minutes += s.minutes;
+      if (intensity === 'hard') w.hard += 1;
+      if (intensity === null) w.unrated += 1;
+      if (s.type === 'sparring') w.sparring += 1;
+      if (load !== null) w.load = Math.round((w.load + load) * 10) / 10;
+      weekMap.set(week, w);
+
+      if (!isLifting(day)) continue;
+      const sportAt = clockMinutes(s.time);
+      const liftAt = clockMinutes(day.time);
+      const known = sportAt !== null && liftAt !== null;
+      sameDay.push({
+        date: day.date,
+        activity: s.activity,
+        minutes: s.minutes,
+        intensity,
+        type: s.type,
+        gapHours: known ? Math.abs(liftAt - sportAt) / 60 : null,
+        order: known ? (sportAt <= liftAt ? 'before' : 'after') : null,
+      });
+    }
+  }
+  const weeks = [...weekMap.values()].sort((a, b) => a.week.localeCompare(b.week));
+  return { weeks, sameDay };
+}
+
 // Names logged in the period that the table doesn't know: their volume goes
 // under "unknown" and they have no muscles, so review should hear about them.
 function unknownInPeriod(days, db) {
@@ -809,6 +854,7 @@ export function report(dir, config, id, since, today) {
     // cardio section, so one is always a record of cardio actually done —
     // a run before a lifting session later skipped still happened.
     cardio: cardioOver(athlete.days.filter((d) => d.date >= from && d.date <= today)),
+    sport: sportOver(athlete.days.filter((d) => d.date >= from && d.date <= today)),
     fatigueSignals,
     warnings: [
       ...athlete.warnings,
@@ -826,13 +872,14 @@ const EXPORT_COLUMNS = {
   sets: ['date', 'session', 'exercise', 'set', 'load', 'bodyweight_set', 'bw_offset', 'reps', 'rpe', 'e1rm', 'units', 'note', 'miss'],
   sessions: ['date', 'session', 'status', 'time', 'duration_min', 'feel', 'bodyweight', 'exercises', 'sets', 'cardio_min', 'units'],
   cardio: ['date', 'session', 'modality', 'minutes', 'rpe', 'zone', 'distance', 'time', 'intensity', 'note'],
+  sport: ['date', 'session', 'activity', 'minutes', 'rpe', 'zone', 'type', 'time', 'intensity', 'load', 'note'],
 };
 
 // `since` null means the whole history. Nothing after today, like report.
 export function exportRows(dir, config, id, table, since, today) {
   const columns = EXPORT_COLUMNS[table];
   if (!columns) {
-    throw new CoachError(`export needs a table: sets, sessions or cardio${table ? ` — not "${table}"` : ''}`);
+    throw new CoachError(`export needs a table: sets, sessions, cardio or sport${table ? ` — not "${table}"` : ''}`);
   }
 
   const athlete = loadAthlete(dir, id, config);
@@ -882,6 +929,24 @@ export function exportRows(dir, config, id, table, since, today) {
         cardio_min: day.cardio.reduce((sum, c) => sum + c.minutes, 0),
         units: athlete.units,
       });
+    }
+  } else if (table === 'sport') {
+    for (const day of days) {
+      for (const s of day.sport) {
+        rows.push({
+          date: day.date,
+          session: day.session,
+          activity: s.activity,
+          minutes: s.minutes,
+          rpe: s.rpe,
+          zone: s.zone,
+          type: s.type,
+          time: s.time,
+          intensity: sportIntensity(s),
+          load: sessionLoad(s),
+          note: s.note,
+        });
+      }
     }
   } else {
     for (const day of days) {

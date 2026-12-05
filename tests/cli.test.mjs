@@ -206,15 +206,17 @@ test('stats.mjs derives the date in-process, never by shelling out to date', () 
 
 const BW_DIR = fileURLToPath(new URL('./fixtures/gym-bw', import.meta.url));
 
+// The fixture's entries run July–August 2026. A relative window (12w) stops
+// reaching them as the calendar moves, so the window is pinned to a date.
 test('bodyweight prints the trend against the phase target', () => {
-  const out = run(['bodyweight', '--dir', BW_DIR, '--since', '12w', '--athlete', 'danila']);
+  const out = run(['bodyweight', '--dir', BW_DIR, '--since', '2026-06-01', '--athlete', 'danila']);
   assert.match(out, /entries/);
   assert.match(out, /Trend:/);
   assert.match(out, /Phase: cut/);
 });
 
 test('bodyweight --json carries the trend, verdict and flags', () => {
-  const r = JSON.parse(run(['bodyweight', '--dir', BW_DIR, '--since', '12w', '--athlete', 'vera', '--json']));
+  const r = JSON.parse(run(['bodyweight', '--dir', BW_DIR, '--since', '2026-06-01', '--athlete', 'vera', '--json']));
   assert.equal(r.trend.enough, true);
   assert.equal(r.verdict, 'faster than target');
   assert.equal(r.flags.length, 1);
@@ -311,7 +313,7 @@ test('export prints CSV by default and JSON with --json', () => {
 });
 
 test('export without a table says which ones exist and exits 1', () => {
-  assert.match(run(['export', '--dir', DIR], true), /sets, sessions or cardio/);
+  assert.match(run(['export', '--dir', DIR], true), /sets, sessions, cardio or sport/);
 });
 
 test('report still defaults to four weeks when --since is left out', () => {

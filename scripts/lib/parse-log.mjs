@@ -4,6 +4,7 @@ const SECTION_ALIASES = {
   plan: ['plan', 'план'],
   actual: ['actual', 'факт'],
   cardio: ['cardio', 'кардио'],
+  sport: ['sport', 'sports', 'спорт'],
   notes: ['notes', 'заметки'],
 };
 
@@ -62,6 +63,28 @@ function parseFrontmatter(fm) {
 const CARDIO_RE =
   /^-\s*(.+?)\s+(\d+(?:\.\d+)?)\s*(?:мин|min)(?=[\s,]|$)\s*(?:@(\d{1,2}(?:\.5)?)|Z(\d))?\s*(?:,\s*([\d.]+\s*[a-zа-яё]+))?\s*(?:,\s*(\d{1,2}:\d{2}))?\s*(?:(?:—|--|–)\s*(.*))?$/i;
 
+// A sport session (BJJ, a team sport) shares the cardio grammar and adds one
+// optional field after the effort: how the session went. "rolling" is what
+// grapplers call live sparring, so it is stored as "sparring".
+//   - BJJ 90 min @7, sparring, 19:00 — left knee tweaked
+const SPORT_RE =
+  /^-\s*(.+?)\s+(\d+(?:\.\d+)?)\s*(?:мин|min)(?=[\s,]|$)\s*(?:@(\d{1,2}(?:\.5)?)|Z(\d))?\s*(?:,\s*(drilling|mixed|sparring|rolling))?\s*(?:,\s*(\d{1,2}:\d{2}))?\s*(?:(?:—|--|–)\s*(.*))?$/i;
+
+function parseSportLine(line) {
+  const m = SPORT_RE.exec(line.trim());
+  if (!m) return null;
+  const type = m[5] ? m[5].toLowerCase() : null;
+  return {
+    activity: m[1].trim(),
+    minutes: Number(m[2]),
+    rpe: m[3] === undefined ? null : Number(m[3]),
+    zone: m[4] === undefined ? null : Number(m[4]),
+    type: type === 'rolling' ? 'sparring' : type,
+    time: m[6] ?? null,
+    note: m[7]?.trim() ?? null,
+  };
+}
+
 function parseCardioLine(line) {
   const m = CARDIO_RE.exec(line.trim());
   if (!m) return null;
@@ -112,7 +135,7 @@ export function parseLogFile(text, basename) {
     warnings.push(`time "${meta.time}" is not HH:MM`);
   }
 
-  const sections = { plan: [], actual: [], cardio: [], notes: [] };
+  const sections = { plan: [], actual: [], cardio: [], sport: [], notes: [] };
   let current = null;
 
   const bodyLines = body.split(/\r?\n/);
@@ -164,10 +187,22 @@ export function parseLogFile(text, basename) {
     else errors.push(`line ${lineNo}: cannot parse cardio line "${line.trim()}"`);
   }
 
-  // A cardio-only day (a run on a rest day) is a closed session too; only
-  // a done day with nothing at all in it is malformed.
-  if (meta.status === 'done' && actual.length === 0 && cardio.length === 0) {
-    errors.push('status is done but neither the actual nor the cardio section has an entry');
+  const sport = [];
+  for (const { text: line, lineNo } of sections.sport) {
+    if (!line.trim().startsWith('- ')) {
+      notAnItem(line, lineNo);
+      continue;
+    }
+    const parsed = parseSportLine(line);
+    if (parsed) sport.push(parsed);
+    else errors.push(`line ${lineNo}: cannot parse sport line "${line.trim()}"`);
+  }
+
+  // A cardio-only or sport-only day (a run on a rest day, an evening class)
+  // is a closed session too; only a done day with nothing at all in it is
+  // malformed.
+  if (meta.status === 'done' && actual.length === 0 && cardio.length === 0 && sport.length === 0) {
+    errors.push('status is done but neither the actual nor the cardio section has an entry (nor a sport one)');
   }
 
   return {
@@ -181,6 +216,7 @@ export function parseLogFile(text, basename) {
     plan: sections.plan.map((l) => l.text).filter((l) => l.trim()),
     actual,
     cardio,
+    sport,
     notes: sections.notes.map((l) => l.text).join('\n').trim(),
     errors,
     warnings,

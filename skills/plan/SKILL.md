@@ -92,11 +92,12 @@ is:
 - **A logged session with lifting** (`status: done` and a `## Факт`/
   `## Actual` section) — the athlete already trained on that date. Don't
   plan over it; ask for another date.
-- **A cardio-only day** (`status: done`, a `## Кардио`/`## Cardio` section
-  and no lifting — a morning run before an evening session) — the plan
+- **A cardio-only or sport-only day** (`status: done`, a `## Кардио`/`## Cardio`
+  or `## Спорт`/`## Sport` section and no lifting — a morning run before an
+  evening session) — the plan
   goes into this file alongside the cardio: tell the planner in step 7 to
   add the `## Plan` section, set `status: planned` and leave the cardio
-  section exactly as it is. There is nothing to replace.
+  or sport section exactly as it is. There is nothing to replace.
 - **A plan** (`status: planned`) — ask: replace the plan, extend it, or
   cancel.
 - **Replace** — proceed to generate a fresh plan; the planner agent
@@ -123,7 +124,8 @@ specialist call was unreachable — say so and point the athlete at
   rather than guessing.
 - Otherwise, look at `Meta → rotation` and the `recent` output from
   step 4: find the athlete's last `done` session — skipping rows marked
-  `cardio only`, since a run on a rest day is not in the rotation, and
+  `cardio only` or `sport only`, since a run or a class on a rest day is not in
+  the rotation, and
   rows whose session isn't a name in the rotation at all (`Imported`, a
   one-off) — and take the next name in the rotation list, wrapping to the
   first after the last. If none of the five rows qualifies, re-run
@@ -135,7 +137,7 @@ specialist call was unreachable — say so and point the athlete at
   instead — this calls for a safety reminder (spotter, warm-up ramp)
   when the plan is shown in step 8.
 - If the chosen session is the first name in `rotation`, and the last
-  `done` session from the step-4 output (again not `cardio only`) was the
+  `done` session from the step-4 output (again not `cardio only` or `sport only`) was the
   *last* name in `rotation`, a full rotation cycle just completed — unless
   `program.md`'s Changelog already records a `current week` increment
   dated on or after that last `done` session: then this cycle was already

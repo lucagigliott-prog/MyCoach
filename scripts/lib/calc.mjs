@@ -292,6 +292,24 @@ export function cardioIntensity(entry) {
   return rated ? 'easy' : null;
 }
 
+// A sport session (BJJ, a team sport) is easy or hard from the effort the
+// athlete logged, by the same RPE and zone thresholds as cardio — but with no
+// "long session is hard" rule: a 90-minute class is the normal length of a
+// class, not a signal. Not rated means null, never a guess; in particular a
+// session typed "sparring" with no RPE is still unrated.
+export function sportIntensity(entry) {
+  const rated = entry.rpe !== null || entry.zone !== null;
+  if ((entry.zone ?? 0) >= CARDIO_HARD_ZONE || (entry.rpe ?? 0) >= CARDIO_HARD_RPE) return 'hard';
+  return rated ? 'easy' : null;
+}
+
+// Session load: session RPE times minutes, in arbitrary units — the product
+// session-RPE monitoring uses for combat sports `[sourced: Slimani 2017]`.
+// Null without an RPE (a heart-rate zone is not an RPE), never an estimate.
+export function sessionLoad(entry) {
+  return entry.rpe === null ? null : Math.round(entry.rpe * entry.minutes * 10) / 10;
+}
+
 export function isoWeek(dateStr) {
   const d = new Date(`${dateStr}T00:00:00Z`);
   const day = (d.getUTCDay() + 6) % 7;

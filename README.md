@@ -16,8 +16,8 @@ gym.
 > **Status — work in progress.** MyCoach is a fork of
 > [claude-gym-coach](https://github.com/nikitavovch/claude-gym-coach) by
 > Nikita Vovchenko (MIT), being widened from strength training to several
-> sports. Today it plans and logs lifting in full and logs cardio; BJJ
-> sessions, a cross-sport weekly load balance, a PR-readiness check and a
+> sports. Today it plans and logs lifting in full and logs cardio and
+> sport sessions (BJJ, a team sport); BJJ-specific plans, a cross-sport weekly load balance, a PR-readiness check and a
 > full reassessment loop are on the roadmap below. The plugin name is
 > `mycoach`, so commands are `/mycoach:plan`, `/mycoach:log` and so on; the
 > data folder format (`.coach.json`, `athletes/…`) is unchanged for now.
@@ -309,7 +309,12 @@ A set is `load x reps [x count] [@rpe]` — `80x5x3 @8` is three sets of five
 at 80, in the units you chose at setup, kilos or pounds — with `BW` and
 `BW+10` for bodyweight work and `(miss: bottom)` for where a failed set
 stopped. The `x` may be Latin, Cyrillic or `*`. A day with only cardio is
-a file with no `## Actual`. Edit any file by hand; the next command
+a file with no `## Actual`. A sport session — BJJ, a team sport — goes in its
+own `## Sport` section, same shape as cardio plus one optional word after the
+effort (`drilling`, `mixed` or `sparring`):
+`- BJJ 90 min @8, sparring, 19:00 — left knee tweaked`. The report sums it
+per week with its session load (RPE × minutes), counts the sparring sessions
+and shows how close each one sat to lifting. Edit any file by hand; the next command
 validates what it touches, or check one yourself:
 
 ```
@@ -317,7 +322,8 @@ node "$COACH_PLUGIN_ROOT/scripts/stats.mjs" validate athletes/<id>/log/<date>.md
 ```
 
 **In a spreadsheet** — `export` writes your logs as CSV (or `--json`), one
-row per set, session or cardio line, with the same e1RM the coach uses:
+row per set, session, cardio line or sport session, with the same e1RM the
+coach uses:
 
 ```
 node "$COACH_PLUGIN_ROOT/scripts/stats.mjs" export sets --since 3m > sets.csv
@@ -414,10 +420,13 @@ filtered to your gym — about 3 800 words, closer to 2 200 for a home gym.
 
 MyCoach, in order:
 
-- **Multi-sport intake:** sports, weekly availability and priorities; no
-  barbell-only assumptions.
-- **BJJ and cardio modules:** session logging (drilling, rolling rounds,
-  intensity, injuries), session RPE for every sport, and designers for each.
+- **Multi-sport intake** (done): other activities, which one gives way
+  last, a typical week of each, fixed sessions, a date to build toward.
+- **Sport session logging** (done): a `## Sport` section with minutes,
+  session RPE, drilling / mixed / sparring, and a weekly report with
+  session load.
+- **BJJ and cardio designers:** plans for the activities themselves, not
+  only the lifting around them.
 - **Cross-sport weekly load balance** and interference checks.
 - **Planning a whole week** across sports, with a PR-readiness flag.
 - **Reassessment:** periodic re-intake that reruns the plan and proposes a
